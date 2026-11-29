@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dat_1uy's HTML  Viewer</title>
+  <style>
+    body {
+      max-width: 720px;
+      margin: 40px auto;
+      padding: 0 20px;
+      font: 16px system-ui, sans-serif;
+    }
+
+    #drop {
+      padding: 32px;
+      margin: 24px 0;
+      border: 2px dashed #888;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    #drop.dragging { border-color: #3478f6; }
+    button, input { font: inherit; }
+    #status { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <h1>Dat_1uy's HTML  Viewer</h1>
+  <p>bc htmlonline.org got blocked >:(.</p>
+
+  <div id="drop">
+    <input id="file" type="file" accept=".html,.htm,text/html">
+    <p>Or drop an HTML file here</p>
+  </div>
+
+  <p id="status">No file selected.</p>
+  <button id="open" disabled>Run game in a new tab</button>
+
+  <script>
+    const fileInput = document.querySelector("#file");
+    const drop = document.querySelector("#drop");
+    const status = document.querySelector("#status");
+    const openButton = document.querySelector("#open");
+
+    let gameUrl;
+
+    function chooseFile(file) {
+      if (!file || !/\.html?$/i.test(file.name)) {
+        status.textContent = "Choose an .html or .htm file.";
+        return;
+      }
+
+      // Keep old URLs alive in case a previously opened tab is still using one.
+      gameUrl = URL.createObjectURL(file);
+      status.textContent =
+        `${file.name} — ${(file.size / 1024 / 1024).toFixed(1)} MB`;
+      openButton.disabled = false;
+    }
+
+    fileInput.addEventListener("change", () => {
+      chooseFile(fileInput.files[0]);
+    });
+
+    openButton.addEventListener("click", () => {
+      if (!gameUrl) return;
+
+      // Open synchronously from the click so the browser permits the new tab.
+      const tab = window.open("about:blank", "_blank");
+      if (!tab) {
+        status.textContent += " — Pop-up blocked; allow pop-ups and try again.";
+        return;
+      }
+
+      tab.opener = null;
+      tab.document.title = "HTML Game";
+      tab.document.documentElement.style.cssText =
+        "width:100%;height:100%;margin:0;overflow:hidden";
+      tab.document.body.style.cssText =
+        "width:100%;height:100%;margin:0;overflow:hidden";
+
+      const frame = tab.document.createElement("iframe");
+      frame.title = "HTML game";
+      frame.src = gameUrl;
+      frame.allow = "fullscreen; gamepad; pointer-lock";
+      frame.allowFullscreen = true;
+      frame.style.cssText =
+        "display:block;width:100vw;height:100vh;border:0";
+
+      tab.document.body.replaceChildren(frame);
+    });
+
+    for (const eventName of ["dragenter", "dragover"]) {
+      drop.addEventListener(eventName, event => {
+        event.preventDefault();
+        drop.classList.add("dragging");
+      });
+    }
+
+    for (const eventName of ["dragleave", "drop"]) {
+      drop.addEventListener(eventName, event => {
+        event.preventDefault();
+        drop.classList.remove("dragging");
+      });
+    }
+
+    drop.addEventListener("drop", event => {
+      chooseFile(event.dataTransfer.files[0]);
+    });
+  </script>
+</body>
+</html>
